@@ -2,7 +2,7 @@ param(
     [string]$BindHost = "127.0.0.1",
     [int]$Port = 8790,
     [string]$DriverMode = "cdp",
-    [string]$CdpUrl = "http://127.0.0.1:9222",
+    [string]$CdpUrl = "auto",
     [string]$DataDir = (Join-Path $env:USERPROFILE ".aistudio-bridge"),
     [string]$SelectorsFile = "",
     [switch]$Headless

@@ -127,7 +127,8 @@ class NodePlaywrightDriver(BrowserDriver):
     def __init__(
         self,
         *,
-        cdp_url: str = "http://127.0.0.1:9222",
+        cdp_url: str = "auto",
+        devtools_active_port_path: str | None = None,
         mode: str = "cdp",
         user_data_dir: str | None = None,
         chrome_path: str | None = None,
@@ -137,6 +138,7 @@ class NodePlaywrightDriver(BrowserDriver):
         node_bin: str = "node",
     ):
         self.cdp_url = cdp_url
+        self.devtools_active_port_path = devtools_active_port_path
         self.mode = mode
         self.user_data_dir = user_data_dir
         self.chrome_path = chrome_path
@@ -181,6 +183,7 @@ class NodePlaywrightDriver(BrowserDriver):
         init_params = {
             "mode": self.mode,
             "cdp_url": self.cdp_url,
+            "devtools_active_port_path": self.devtools_active_port_path or "",
             "user_data_dir": self.user_data_dir,
             "chrome_path": self.chrome_path,
             "headless": self.headless,

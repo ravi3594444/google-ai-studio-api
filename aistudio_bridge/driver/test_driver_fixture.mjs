@@ -425,6 +425,54 @@ async function main() {
     assert.equal(actionRes.result.screenshots.length, 1);
     console.log("[fixture] PASS run_actions (switch_tab, extract_text, read_file, screenshot)");
 
+    // Test Chrome 144+ DevToolsActivePort auto-connect + tab privacy isolation + stale error.
+    const dtpInfo = await waitForJson(`http://127.0.0.1:${cdpPort}/json/version`);
+    const wsPath = new URL(dtpInfo.webSocketDebuggerUrl).pathname;
+    const liveDtpFile = path.join(tempRoot, "DevToolsActivePort");
+    fs.writeFileSync(liveDtpFile, `${cdpPort}\n${wsPath}\n`, "utf8");
+
+    const rpcAuto = new DriverRpc();
+    try {
+      await rpcAuto.call("init", {
+        mode: "cdp",
+        cdp_url: "auto",
+        devtools_active_port_path: liveDtpFile,
+        selectors,
+      });
+      const autoStatus = await rpcAuto.call("browser_status");
+      assert.equal(autoStatus.ok, true, JSON.stringify(autoStatus));
+      assert.equal(autoStatus.result.connected, true);
+      assert.ok(autoStatus.result.other_tabs_count >= 1, `Expected about:blank counted in other_tabs_count, got ${JSON.stringify(autoStatus.result)}`);
+      assert.ok(autoStatus.result.tabs.every((t) => !String(t.url).startsWith("data:")));
+      console.log("[fixture] PASS auto-connect via DevToolsActivePort + tab privacy isolation");
+    } finally {
+      await rpcAuto.close();
+    }
+
+    const staleDtpFile = path.join(tempRoot, "StaleDevToolsActivePort");
+    fs.writeFileSync(staleDtpFile, `1\n/devtools/browser/stale\n`, "utf8");
+    const rpcStale = new DriverRpc();
+    try {
+      await rpcStale.call("init", {
+        mode: "cdp",
+        cdp_url: "auto",
+        devtools_active_port_path: staleDtpFile,
+        selectors,
+      });
+      // Only test stale fallback directly when port 9222 is not open on the host.
+      const port9222Res = await fetch("http://127.0.0.1:9222/json/version").then(() => true).catch(() => false);
+      if (!port9222Res) {
+        const staleRes = await rpcStale.call("browser_status");
+        assert.equal(staleRes.ok, false);
+        assert.equal(staleRes.error_code, "CHROME_DEBUGGING_NOT_ENABLED");
+        console.log("[fixture] PASS stale DevToolsActivePort error");
+      } else {
+        console.log("[fixture] SKIP stale DevToolsActivePort error (host port 9222 is open)");
+      }
+    } finally {
+      await rpcStale.close();
+    }
+
     console.log("[fixture] ALL CHECKS PASSED");
   } finally {
     await rpc.close();

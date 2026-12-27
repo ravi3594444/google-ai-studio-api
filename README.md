@@ -24,10 +24,14 @@ Set-Location aistudio_bridge\driver
 npm install
 Set-Location ..\..
 
-# 2. Launch Chrome with CDP and sign into Google AI Studio once
+# 2. Option A (Recommended — zero re-login): Use your already signed-in Chrome (Chrome 144+)
+#    Open chrome://inspect/#remote-debugging in Chrome and turn ON
+#    "Allow remote debugging for this browser instance", then click Allow when prompted.
+#
+#    Option B: Launch a dedicated CDP Chrome profile
 .\scripts\start-chrome-cdp.ps1
 
-# 3. Start the API server (loopback 127.0.0.1:8790)
+# 3. Start the API server (defaults to --cdp-url auto, loopback 127.0.0.1:8790)
 .\scripts\start-bridge.ps1
 
 # 4. Run a live check against your open AI Studio tab

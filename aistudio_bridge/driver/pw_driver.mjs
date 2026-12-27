@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
@@ -7,7 +8,8 @@ import { chromium } from "playwright-core";
 
 let config = {
   mode: "cdp",
-  cdp_url: "http://127.0.0.1:9222",
+  cdp_url: "auto",
+  devtools_active_port_path: "",
   user_data_dir: "",
   chrome_path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   headless: false,
@@ -16,6 +18,7 @@ let config = {
 
 let browser = null;
 let context = null;
+let resolvedCdpEndpoint = null;
 const consoleErrorBuffers = new WeakMap();
 const attachedPages = new WeakSet();
 
@@ -60,12 +63,107 @@ function selectorList(name) {
   return Array.isArray(list) ? list : [];
 }
 
+function isTcpPortOpen(host, port, timeoutMs = 400) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
+}
+
+function defaultDevToolsActivePortPaths() {
+  if (config.devtools_active_port_path) {
+    return [config.devtools_active_port_path];
+  }
+  const home = os.homedir();
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+    return [
+      path.join(localAppData, "Google", "Chrome", "User Data", "DevToolsActivePort"),
+    ];
+  }
+  if (process.platform === "darwin") {
+    return [
+      path.join(home, "Library", "Application Support", "Google", "Chrome", "DevToolsActivePort"),
+    ];
+  }
+  return [
+    path.join(home, ".config", "google-chrome", "DevToolsActivePort"),
+    path.join(home, ".config", "chromium", "DevToolsActivePort"),
+  ];
+}
+
+async function resolveCdpEndpoint(cdpUrl) {
+  const raw = String(cdpUrl || "auto").trim();
+  if (raw && raw.toLowerCase() !== "auto") {
+    return raw;
+  }
+
+  // Prefer explicit local CDP port 9222 if running (e.g. dedicated profile script).
+  if (await isTcpPortOpen("127.0.0.1", 9222, 350)) {
+    return "http://127.0.0.1:9222";
+  }
+
+  // Chrome 144+ official auto-connect via chrome://inspect/#remote-debugging DevToolsActivePort.
+  for (const dtpPath of defaultDevToolsActivePortPaths()) {
+    try {
+      if (!fs.existsSync(dtpPath)) continue;
+      const lines = fs.readFileSync(dtpPath, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const port = Number(lines[0]);
+      const wsPath = lines[1] || "/devtools/browser";
+      if (!Number.isInteger(port) || port < 1 || port > 65535) continue;
+      if (await isTcpPortOpen("127.0.0.1", port, 400)) {
+        return `ws://127.0.0.1:${port}${wsPath.startsWith("/") ? wsPath : "/" + wsPath}`;
+      }
+    } catch {
+      // Ignore unreadable candidates and continue.
+    }
+  }
+
+  const err = new Error(
+    "No active Chrome remote debugging port found. Open chrome://inspect/#remote-debugging in your signed-in Chrome and turn ON 'Allow remote debugging for this browser instance' (or run scripts/start-chrome-cdp.ps1)."
+  );
+  err.error_code = "CHROME_DEBUGGING_NOT_ENABLED";
+  throw err;
+}
+
+function isManagedTabUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    const host = (parsed.hostname || "").toLowerCase();
+    if (host === "aistudio.google.com" || host.endsWith(".aistudio.google.com")) {
+      return true;
+    }
+    if (host === "accounts.google.com") {
+      const full = urlStr.toLowerCase();
+      return full.includes("aistudio.google.com") || full.includes("ltmpl=aistudio");
+    }
+    if (host === "127.0.0.1" || host === "localhost") {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 async function ensureConnected() {
   if (context) {
     return context;
   }
   if (config.mode === "cdp") {
-    browser = await chromium.connectOverCDP(config.cdp_url);
+    resolvedCdpEndpoint = await resolveCdpEndpoint(config.cdp_url);
+    browser = await chromium.connectOverCDP(resolvedCdpEndpoint, { timeout: 60000 });
     const contexts = browser.contexts();
     if (contexts.length > 0) {
       context = contexts[0];
@@ -73,9 +171,15 @@ async function ensureConnected() {
       context = await browser.newContext({ acceptDownloads: true });
     }
     for (const p of context.pages()) {
-      attachPageListeners(p);
+      if (isManagedTabUrl(p.url())) {
+        attachPageListeners(p);
+      }
     }
-    context.on("page", (p) => attachPageListeners(p));
+    context.on("page", (p) => {
+      if (isManagedTabUrl(p.url())) {
+        attachPageListeners(p);
+      }
+    });
     return context;
   }
 
@@ -210,16 +314,17 @@ function extractAppId(url) {
 async function findOrOpenPage(appUrl, attachActiveTab = false) {
   const ctx = await ensureConnected();
   const pages = ctx.pages().filter((p) => !p.isClosed());
+  const managedPages = pages.filter((p) => isManagedTabUrl(p.url()));
 
   if (appUrl) {
-    const exact = pages.find((p) => p.url() === appUrl || p.url().startsWith(appUrl));
+    const exact = managedPages.find((p) => p.url() === appUrl || p.url().startsWith(appUrl));
     if (exact) {
       attachPageListeners(exact);
       return exact;
     }
   }
-  if (attachActiveTab && pages.length > 0) {
-    const active = pages[pages.length - 1];
+  if (attachActiveTab && managedPages.length > 0) {
+    const active = managedPages[managedPages.length - 1];
     attachPageListeners(active);
     return active;
   }
@@ -229,13 +334,15 @@ async function findOrOpenPage(appUrl, attachActiveTab = false) {
     await page.goto(appUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
     return page;
   }
-  if (pages.length > 0) {
-    const page = pages[0];
+  if (managedPages.length > 0) {
+    const page = managedPages[0];
     attachPageListeners(page);
     return page;
   }
   const page = await ctx.newPage();
   attachPageListeners(page);
+  const fallbackBase = config.selectors?.base_url || "https://aistudio.google.com/apps";
+  await page.goto(fallbackBase, { waitUntil: "domcontentloaded", timeout: 30000 });
   return page;
 }
 
@@ -545,10 +652,15 @@ const handlers = {
     const ctx = await ensureConnected();
     const pages = ctx.pages().filter((p) => !p.isClosed());
     const tabs = [];
+    let otherTabsCount = 0;
     let authState = "ok";
     for (let i = 0; i < pages.length; i += 1) {
       const p = pages[i];
       const url = p.url();
+      if (!isManagedTabUrl(url)) {
+        otherTabsCount += 1;
+        continue;
+      }
       const title = await p.title().catch(() => "");
       const pageAuth = await detectAuthOrVerificationWall(p);
       if (pageAuth !== "ok" && authState === "ok") {
@@ -559,9 +671,10 @@ const handlers = {
     return {
       connected: true,
       mode: config.mode,
-      cdp_url: config.mode === "cdp" ? config.cdp_url : null,
+      cdp_url: config.mode === "cdp" ? (resolvedCdpEndpoint || config.cdp_url) : null,
       auth_state: authState,
       tabs,
+      other_tabs_count: otherTabsCount,
       active_tab: tabs.length > 0 ? tabs[tabs.length - 1] : null,
     };
   },

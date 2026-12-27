@@ -966,7 +966,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default loopback 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8790, help="Bind port (default 8790)")
     parser.add_argument("--driver-mode", default="cdp", choices=["cdp", "persistent", "mock"], help="Browser driver mode")
-    parser.add_argument("--cdp-url", default="http://127.0.0.1:9222", help="Chrome remote debugging URL for cdp mode")
+    parser.add_argument(
+        "--cdp-url",
+        default="auto",
+        help="CDP URL or 'auto' to auto-connect to Chrome 144+ chrome://inspect/#remote-debugging or port 9222",
+    )
     parser.add_argument("--user-data-dir", default=str(Path.home() / "chrome_debug_profile"), help="Chrome profile dir for persistent mode")
     parser.add_argument("--chrome-path", default=r"C:\Program Files\Google\Chrome\Application\chrome.exe", help="Path to Chrome executable")
     parser.add_argument("--headless", action="store_true", help="Launch persistent Chrome headless")
