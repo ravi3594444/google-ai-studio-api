@@ -1,0 +1,162 @@
+{
+  "base_url": "https://aistudio.google.com/apps",
+  "app_url_pattern": "/apps/([A-Za-z0-9._-]+)",
+  "selectors": {
+    "prompt_input": [
+      "textarea[aria-label*='prompt' i]",
+      "textarea[placeholder*='build' i]",
+      "textarea[placeholder*='describe' i]",
+      "textarea[placeholder*='ask' i]",
+      "textarea[data-testid='prompt-input']",
+      "div[contenteditable='true'][role='textbox']",
+      "textarea"
+    ],
+    "send_button": [
+      "button[aria-label*='build' i]",
+      "button[aria-label*='send' i]",
+      "button[aria-label*='run' i]",
+      "button[aria-label*='submit' i]",
+      "button[data-testid='send-button']",
+      "button:has-text('Build')",
+      "button:has-text('Send')",
+      "button[type='submit']"
+    ],
+    "stop_button": [
+      "button[aria-label*='stop' i]",
+      "button[aria-label*='cancel generation' i]",
+      "button[data-testid='stop-button']",
+      "button:has-text('Stop')"
+    ],
+    "new_app_button": [
+      "button[aria-label*='new app' i]",
+      "a[href='/apps']",
+      "button:has-text('New app')",
+      "button:has-text('Start new')"
+    ],
+    "model_selector": [
+      "button[aria-label*='model' i]",
+      "select[aria-label*='model' i]",
+      "[data-testid='model-selector']",
+      "button:has-text('Gemini')"
+    ],
+    "model_option_template": [
+      "[role='option']:has-text('{model}')",
+      "[role='menuitem']:has-text('{model}')",
+      "option:has-text('{model}')",
+      "li:has-text('{model}')",
+      "button:has-text('{model}')"
+    ],
+    "platform_selector": [
+      "button[aria-label*='platform' i]",
+      "select[aria-label*='platform' i]",
+      "[data-testid='platform-selector']"
+    ],
+    "attach_button": [
+      "button[aria-label*='add file' i]",
+      "button[aria-label*='attach' i]",
+      "button[aria-label*='upload' i]",
+      "button[data-testid='attach-button']",
+      "button:has-text('Add files')"
+    ],
+    "import_zip_trigger": [
+      "button:has-text('Import zip')",
+      "button:has-text('Upload zip')",
+      "[role='menuitem']:has-text('zip' i)",
+      "[role='menuitem']:has-text('Upload')"
+    ],
+    "file_input": [
+      "input[type='file'][accept*='zip' i]",
+      "input[type='file']"
+    ],
+    "download_button": [
+      "button[aria-label*='download' i]",
+      "button[data-testid='download-app']",
+      "button:has-text('Download app')",
+      "button:has-text('Download ZIP')",
+      "button:has-text('Download')"
+    ],
+    "overflow_menu": [
+      "button[aria-label*='more options' i]",
+      "button[aria-label*='more' i]",
+      "button[data-testid='overflow-menu']"
+    ],
+    "code_tab": [
+      "button[role='tab']:has-text('Code')",
+      "button:has-text('Code')",
+      "[data-testid='code-tab']"
+    ],
+    "preview_tab": [
+      "button[role='tab']:has-text('Preview')",
+      "button:has-text('Preview')",
+      "[data-testid='preview-tab']"
+    ],
+    "message_container": [
+      "[data-testid='chat-messages']",
+      "[role='log']",
+      ".chat-messages",
+      "main"
+    ],
+    "assistant_message": [
+      "[data-testid='assistant-message']",
+      "[data-role='assistant']",
+      ".assistant-message",
+      ".model-response"
+    ],
+    "user_message": [
+      "[data-testid='user-message']",
+      "[data-role='user']",
+      ".user-message"
+    ],
+    "activity_item": [
+      "[data-testid='activity-item']",
+      ".activity-item",
+      ".thought-step",
+      ".build-step"
+    ],
+    "file_tree_item": [
+      "[data-testid='file-tree-item']",
+      ".file-tree-item",
+      "[role='treeitem']"
+    ],
+    "error_banner": [
+      "[role='alert']",
+      "[data-testid='error-banner']",
+      ".error-banner"
+    ],
+    "generating_indicator": [
+      "[data-testid='generating-indicator']",
+      "[aria-busy='true']",
+      ".generating-indicator",
+      ".spinner"
+    ],
+    "preview_iframe": [
+      "iframe[title*='preview' i]",
+      "iframe[data-testid='preview-iframe']",
+      "iframe"
+    ],
+    "prompt_dialog": [
+      "[role='dialog']",
+      "mat-dialog-container",
+      ".cdk-overlay-pane [role='alertdialog']",
+      "[data-testid='prompt-dialog']",
+      "[data-testid='confirm-dialog']"
+    ],
+    "prompt_options": [
+      "[data-testid='prompt-option']",
+      "[data-testid='quick-reply']",
+      "[data-testid='approve-plan']",
+      "[data-testid='auto-fix']",
+      "mat-chip-option",
+      "mat-chip",
+      ".suggestion-chip",
+      "button[data-action]"
+    ],
+    "code_editor": [
+      "[data-testid='code-editor']",
+      ".monaco-editor",
+      ".cm-content",
+      "pre code",
+      "textarea.code-editor"
+    ]
+  }
+}

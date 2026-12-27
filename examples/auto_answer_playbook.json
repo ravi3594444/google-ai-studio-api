@@ -1,0 +1,26 @@
+{
+  "description": "Create a new app, auto-approve safe confirmation dialogs, inspect the DOM, and export ZIP.",
+  "steps": [
+    {
+      "action": "queue_new",
+      "prompt": "Build a {{app_type}} app with responsive layout",
+      "model": "neon",
+      "on_prompt": "auto_approve",
+      "export_zip": true
+    },
+    {
+      "action": "wait_job",
+      "job_id": "{{steps.0.job_id}}",
+      "timeout_sec": 180
+    },
+    {
+      "action": "run_actions",
+      "session_id": "{{steps.0.session_id}}",
+      "actions": [
+        { "action": "switch_tab", "tab": "code" },
+        { "action": "inspect", "save_as": "code_dom" },
+        { "action": "screenshot", "name": "playbook-final" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.dev.vars
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+.aistudio-bridge-data/
+live-check/
+dist/
+build/

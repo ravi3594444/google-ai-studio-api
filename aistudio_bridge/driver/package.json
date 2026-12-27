@@ -1,0 +1,12 @@
+{
+  "name": "aistudio-build-driver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:fixture": "node test_driver_fixture.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}
