@@ -16,6 +16,20 @@ Designed so AI coding agents can:
 - **Node.js `playwright-core` CDP driver** (`aistudio_bridge/driver/pw_driver.mjs`) connecting to your signed-in Chrome window over loopback `--remote-debugging-port`
 - **Fail-closed safety:** Never extracts cookies/storage, never uses stealth hacks, and never attempts to solve or bypass Google sign-in or CAPTCHA/bot verification walls (`NEEDS_HUMAN_AUTH` / `BLOCKED_VERIFICATION`).
 
+## Use From Another Project / Agent Harness
+
+This repo is the single source of truth. Consumers (e.g. a software-factory agent harness) should **not** vendor the code — either:
+
+```powershell
+# A) Clone next to your project (consumers look for ~/google-ai-studio-api or $env:AISTUDIO_API_HOME)
+git clone https://github.com/ravi3594444/google-ai-studio-api $env:USERPROFILE\google-ai-studio-api
+
+# B) Or pip-install the client/server package (stdlib-only, no deps)
+py -3 -m pip install git+https://github.com/ravi3594444/google-ai-studio-api
+```
+
+Agents only need the HTTP API (`http://127.0.0.1:8790`) or `aistudio_bridge.client.AistudioBridgeClient`.
+
 ## Quick Start (Windows PowerShell 5.1)
 
 ```powershell

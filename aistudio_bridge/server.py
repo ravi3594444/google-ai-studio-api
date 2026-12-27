@@ -942,7 +942,12 @@ class AistudioBridgeServer:
             return
         self.orchestrator.start()
         self._httpd = ThreadingHTTPServer((self.host, self.requested_port), self._build_handler())
-        self._server_thread = threading.Thread(target=self._httpd.serve_forever, name="aistudio-http", daemon=True)
+        self._server_thread = threading.Thread(
+            target=self._httpd.serve_forever,
+            kwargs={"poll_interval": 0.02},
+            name="aistudio-http",
+            daemon=True,
+        )
         self._server_thread.start()
 
     def stop(self) -> None:
